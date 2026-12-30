@@ -2,6 +2,8 @@
 
 The private monitoring app for [GrAte Apex Hub](https://github.com/natknimoh07/the-grate-apex-hub-1). The code is public; the data is not. Every page asks the server, and the server answers only the owner.
 
+Live at https://grateapex-nate.vercel.app. Pushing to `main` updates it.
+
 ## Settings (Vercel → Project → Settings → Environment Variables)
 
 | Name | What it is |
