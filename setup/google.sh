@@ -9,6 +9,10 @@
 #   - read and write the database of grate-apex-8, where crash totals, reports and Nate's own notes are.
 # Then it downloads a key file for Vercel. Running it again is safe, but makes one more key.
 set -uo pipefail
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
+
+# Everything is in one function, so a half-downloaded script does nothing.
+main() {
 HOME_PROJECT=grate-apex-8
 NAME=nate-monitor
 EMAIL="$NAME@$HOME_PROJECT.iam.gserviceaccount.com"
@@ -58,4 +62,6 @@ echo "       $EMAIL"
 [ -n "$MISSING" ] && echo "  Not found or not allowed:$MISSING. Nate works without them; tell Claude if they belong to another Google account."
 echo "  Never paste the key into a chat. Delete nate-key.json once it is in Vercel."
 command -v cloudshell >/dev/null 2>&1 && cloudshell download "$FILE"
-exit 0
+return 0
+}
+main "$@" </dev/null
