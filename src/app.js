@@ -17,12 +17,12 @@ const app = document.getElementById('app');
 const draw = (...nodes) => app.replaceChildren(...nodes);
 
 const PAGES = {
-  today: { name: 'Today', icon: 'M3 12h4l3-8 4 16 3-8h4' },
-  usage: { name: 'Usage', icon: 'M5 20v-7M12 20V4M19 20v-11' },
-  team: { name: 'Team', icon: 'M6 7.5v9M6 12h9.5M8.500 5a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M8.500 19a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M20.500 12a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0' },
-  health: { name: 'Health', icon: 'M4 18a9 9 0 1 1 16 0M12 14l4-5' },
-  inbox: { name: 'Inbox', icon: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1.500 3h3l1.500-3h5' },
-  worth: { name: 'Worth', icon: 'M12 3v18M16.500 7.500c-1-1.500-2.500-2-4.500-2-2.500 0-4.500 1-4.500 3s2 2.800 4.500 3.300 4.500 1.300 4.500 3.400-2 3.300-4.500 3.300c-2.200 0-4-.800-4.800-2.400' },
+  today: { name: 'Today', note: 'What needs you, at a glance.', icon: 'M3 12h4l3-8 4 16 3-8h4' },
+  usage: { name: 'Usage', note: 'What learners open, over the last 30 days.', icon: 'M5 20v-7M12 20V4M19 20v-11' },
+  team: { name: 'Team', note: 'Who changed what, and what is live.', icon: 'M6 7.5v9M6 12h9.5M8.500 5a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M8.500 19a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M20.500 12a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0' },
+  health: { name: 'Health', note: 'Is the app up, and will anything run out?', icon: 'M4 18a9 9 0 1 1 16 0M12 14l4-5' },
+  inbox: { name: 'Inbox', note: 'Problems learners ran into.', icon: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1.500 3h3l1.500-3h5' },
+  worth: { name: 'Worth', note: 'What features are worth and what the app costs. Only you can open this.', icon: 'M12 3v18M16.500 7.500c-1-1.500-2.500-2-4.500-2-2.500 0-4.500 1-4.500 3s2 2.800 4.500 3.300 4.500 1.300 4.500 3.400-2 3.300-4.500 3.300c-2.200 0-4-.800-4.800-2.400' },
 };
 const VIEWS = {
   today: (data) => todayView(data, allowed),
@@ -118,17 +118,20 @@ const placeNow = () => {
   return { page: START.find((name) => allowed.includes(name)) ?? allowed.find((name) => PAGES[name]), part: null };
 };
 
-function shell(page, content, name = PAGES[page].name) {
-  const out = () => signOut(auth);
+/** Phones keep Today in the middle, as Study is in GrAte Apex; laptops list the pages in order. */
+function shell(page, content, name = PAGES[page].name, note = PAGES[page].note) {
+  const out = () => h('button', { class: 'btn quiet', type: 'button', onclick: () => signOut(auth) }, 'Sign out');
   draw(h('div', { class: 'shell' },
     h('nav', { 'aria-label': 'Pages' },
-      h('div', { class: 'brand' }, h('img', { class: 'tile', src: '/icons/nate-icon-192.png', alt: '' }), h('span', {}, 'GrAte Apex', h('br'), 'Nate')),
-      Object.entries(PAGES).filter(([id]) => allowed.includes(id)).map(([id, item]) => h('a', { href: `#${id}`, class: id === 'worth' ? 'laptop' : page === 'worth' && id === 'usage' ? 'parent' : null, 'aria-current': id === page ? 'page' : null }, mark(item.icon), item.name)),
-      h('div', { class: 'nav-foot' }, h('button', { class: 'btn quiet', type: 'button', onclick: out }, 'Sign out'))),
+      h('div', { class: 'brand' }, h('img', { src: '/icons/nate-icon-192.png', alt: '' }), h('span', {}, 'GrAte Apex Nate')),
+      Object.entries(PAGES).filter(([id]) => allowed.includes(id)).map(([id, item]) => h('a', { href: `#${id}`, class: `to-${id}${page === 'worth' && id === 'usage' ? ' parent' : ''}`, 'aria-current': id === page ? 'page' : null }, h('span', { class: 'icon' }, mark(item.icon)), item.name)),
+      h('div', { class: 'nav-foot' }, out())),
     h('main', {},
-      h('div', { class: 'top' }, h('img', { class: 'tile', src: '/icons/nate-icon-192.png', alt: '' }), h('h1', {}, name), h('button', { class: 'btn quiet signout', type: 'button', onclick: out }, 'Sign out')),
-      content)));
+      h('header', {}, h('img', { class: 'phone', src: '/icons/nate-icon-192.png', alt: '' }), h('div', { class: 'head' }, h('h1', {}, name), note ? h('p', { class: 'muted' }, note) : null)),
+      h('div', { class: 'content enter' }, content),
+      h('footer', { class: 'phone' }, out()))));
 }
+const loading = () => h('div', { role: 'status', 'aria-label': 'Reading' }, h('div', { class: 'ghost short' }), h('div', { class: 'ghost' }), h('div', { class: 'ghost' }));
 
 async function open() {
   const mine = ++turn;
@@ -136,15 +139,15 @@ async function open() {
   if (!page) return;
   document.title = `${PAGES[page].name} · GrAte Apex Nate`;
   window.scrollTo(0, 0);
-  shell(page, h('p', { class: 'muted', role: 'status' }, 'Reading…'));
+  shell(page, loading(), part ? '…' : undefined, part ? null : undefined);
   try {
     const data = await ask(part ? `${page}?feature=${part}` : page);
-    if (mine === turn) shell(page, VIEWS[page](data, part), part ? data.name : undefined);
+    if (mine === turn) shell(page, VIEWS[page](data, part), part ? data.name : undefined, part ? `The last ${data.days} days.` : undefined);
   } catch (error) {
     if (mine !== turn) return;
     if (error.status === 401) { await signOut(auth); return; }
     if (error.status === 403) { refusedView(error); return; }
-    shell(page, h('div', { class: 'card' }, error.data?.setup ? h('h2', {}, 'Not connected yet') : null, h('p', { class: error.data?.setup ? '' : 'problem', role: 'alert' }, error.message), h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => void open() }, 'Try again'))));
+    shell(page, h('section', { class: 'group' }, error.data?.setup ? h('h2', {}, 'Not connected yet') : null, h('p', { class: error.data?.setup ? '' : 'problem', role: 'alert' }, error.message), h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => void open() }, 'Try again'))));
   }
 }
 

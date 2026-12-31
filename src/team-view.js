@@ -1,65 +1,43 @@
 // The Team page.
-import { clock, count, dayName, h, safeLink } from './dom.js';
+import { bar, clock, count, dayName, empty, h, onDay, readAt, safeLink } from './dom.js';
+import { firstFew, group, parts, row, rows, status } from './parts.js';
 
 const colour = (who) => (['OrigiNAte', 'Claude', 'Pernell'].includes(who) ? `c-${who}` : 'c-other');
-const link = (url, text) => (safeLink(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text);
-const CHECKS = { passed: ['good', 'Checks passed'], failed: ['bad', 'Checks failed'], running: ['soon', 'Checks running'], none: ['', 'No checks'], unknown: ['', 'Checks unknown'] };
-const SHOWN_AT_FIRST = 25;
-const NOTES_AT_FIRST = 5;
+const CHECKS = { passed: ['good', 'Checks passed'], failed: ['bad', 'Checks failed'], running: ['warn', 'Checks running'], none: ['muted', 'No checks'], unknown: ['muted', 'Checks unknown'] };
+const AT_FIRST = 12;
 
-export function teamView(data) {
+function history(data) {
   const now = data.updatedAt;
-  const most = Math.max(1, ...data.people.map((row) => row.pushed));
-  const waitingToGoLive = data.events.filter((event) => event.live === false).length;
-
-  const live = h('section', { class: 'card' },
-    h('div', { class: 'head' },
-      h('h2', {}, !data.live ? 'Live version unknown' : waitingToGoLive ? `${count(waitingToGoLive, 'change')} not live yet` : 'Everything pushed is live'),
-      h('p', { class: 'muted' }, data.live ? `The live app was last updated ${dayName(data.live.at, now).toLowerCase().replace(/^(?!today|yesterday)/, 'on ')} at ${clock(data.live.at)}.` : 'GitHub has no finished release to compare with.')),
-    data.stale ? h('p', { class: 'problem' }, `GitHub didn’t answer, so this is from ${clock(now)}.`) : null);
-
-  const note = (item) => h('div', { class: 'row' }, h('div', {}, h('div', {}, item.title), item.detail ? h('div', { class: 'muted small' }, item.detail) : null));
-  const notes = h('div', {}, data.plainWords.slice(0, NOTES_AT_FIRST).map(note));
-  const allNotes = data.plainWords.length > NOTES_AT_FIRST
-    ? h('div', {}, h('button', { class: 'btn', type: 'button', onclick: (event) => { notes.replaceChildren(...data.plainWords.map(note)); event.currentTarget.remove(); } }, `Show all ${data.plainWords.length}`)) : null;
-  const words = h('section', {},
-    h('div', { class: 'head' }, h('h2', {}, 'This week in plain words'), h('p', { class: 'muted small' }, 'From the What’s new notes learners see.')),
-    data.plainWords.length
-      ? [notes, allNotes]
-      : h('p', { class: 'muted' }, 'No What’s new notes in the last 7 days.'));
-
-  const who = h('section', {},
-    h('div', { class: 'head' }, h('h2', {}, 'Who did what'), h('p', { class: 'muted small' }, `${data.complete ? '' : 'At least '}${count(data.pushed, 'change')} pushed and ${count(data.merged, 'merge')} in the last ${data.days} days.`)),
-    h('div', { class: 'bars' }, data.people.map((row) => h('div', {},
-      h('div', { class: 'bar-top' }, h('span', {}, row.who), h('span', { class: 'muted' }, [row.pushed ? count(row.pushed, 'change') : null, row.merged ? count(row.merged, 'merge') : null].filter(Boolean).join(', '))),
-      h('progress', { class: colour(row.who), max: most, value: row.pushed, 'aria-label': `${row.who}: ${count(row.pushed, 'change')}` })))),
-    data.people.length ? null : h('p', { class: 'muted' }, 'Nothing was pushed in the last 7 days.'));
-
-  const waiting = h('section', {},
-    h('h2', {}, 'Waiting to be merged'),
-    data.waiting.length
-      ? data.waiting.map((pull) => {
-        const [tone, text] = CHECKS[pull.checks] ?? CHECKS.unknown;
-        return h('div', { class: 'card' },
-          h('div', { class: 'head' }, h('strong', {}, pull.title), h('span', { class: 'muted small' }, `Number ${pull.number}, by ${pull.who}. Opened ${dayName(pull.at, now).toLowerCase().replace(/^(?!today|yesterday)/, 'on ')}.`), h('span', { class: `tag small ${tone}` }, pull.draft ? `Draft. ${text}` : text)),
-          safeLink(pull.url) ? h('div', {}, h('a', { class: 'btn', href: pull.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open on GitHub')) : null);
-      })
-      : h('p', { class: 'muted' }, 'Nothing is waiting.'));
-
   const list = h('div', {});
   const fill = (events) => {
     const days = new Map();
     for (const event of events) { const day = dayName(event.at, now); days.set(day, [...(days.get(day) ?? []), event]); }
-    list.replaceChildren(...[...days].map(([day, items]) => h('div', {}, h('div', { class: 'day' }, day), h('div', {}, items.map((event) => h('div', { class: 'event' },
-      h('time', { datetime: new Date(event.at).toISOString() }, clock(event.at)),
-      h('span', { class: `dot ${colour(event.who)}` }),
-      h('div', { class: 'what' }, h('div', {}, link(event.url, event.title)), h('div', { class: 'muted small' }, `${event.who} · ${event.kind}${event.pull ? ` number ${event.pull}` : ''}`, event.live === false ? h('span', { class: 'tag soon' }, ' · not live yet') : null))))))));
+    list.replaceChildren(...[...days].map(([day, items]) => h('div', {}, h('h3', {}, day), h('div', {}, items.map((event) => h('div', { class: 'event' },
+      h('time', { datetime: new Date(event.at).toISOString() }, clock(event.at)), h('span', { class: `dot ${colour(event.who)}` }),
+      h('div', { class: 'what' }, h('div', {}, safeLink(event.url) ? h('a', { href: event.url, target: '_blank', rel: 'noopener noreferrer' }, event.title) : event.title), h('div', { class: 'muted small' }, `${event.who} ${event.kind} it`, event.live === false ? h('span', { class: 'tag warn' }, ' · not live yet') : null))))))));
   };
-  fill(data.events.slice(0, SHOWN_AT_FIRST));
-  const more = data.events.length > SHOWN_AT_FIRST ? h('button', { class: 'btn', type: 'button', onclick: () => { fill(data.events); more.remove(); } }, `Show all ${data.events.length}`) : null;
-  const history = h('section', {}, h('h2', {}, 'Everything that happened'), data.events.length ? list : h('p', { class: 'muted' }, 'Nothing in the last 7 days.'), more);
+  fill(data.events.slice(0, AT_FIRST));
+  const more = data.events.length > AT_FIRST ? h('button', { class: 'btn', type: 'button', onclick: () => { fill(data.events); more.remove(); } }, `Show all ${data.events.length}`) : null;
+  return group('Everything that happened', `The last ${data.days} days, newest first.`, data.events.length ? list : empty('Nothing in the last 7 days.'), more);
+}
 
-  return h('div', { class: 'two' },
-    h('div', {}, live, waiting, who, words),
-    h('div', {}, history, h('p', { class: 'muted small' }, `Read from GitHub at ${clock(now)}.`)));
+export function teamView(data) {
+  const now = data.updatedAt;
+  const most = Math.max(1, ...data.people.map((item) => item.pushed));
+  const notLive = data.events.filter((event) => event.live === false).length;
+  const updated = data.live ? `The app was last updated ${onDay(data.live.at, now)} at ${clock(data.live.at)}.` : 'GitHub has no finished release to compare with.';
+  const waiting = data.waiting.map((pull) => {
+    const [tone, words] = CHECKS[pull.checks] ?? CHECKS.unknown;
+    return h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 'name' }, pull.title), h('div', { class: 'muted small' }, `${pull.who}, ${onDay(pull.at, now)}. `, h('span', { class: `tag ${tone}` }, pull.draft ? `Draft. ${words}` : words))), safeLink(pull.url) ? h('a', { class: 'btn', href: pull.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Open number ${pull.number} on GitHub` }, 'Open') : null);
+  });
+  return [
+    !data.live ? status('Live version unknown', updated) : notLive ? status(`${count(notLive, 'change')} not live yet`, updated, 'warn') : status('Everything pushed is live', updated, 'good'),
+    parts('team', [
+      ['now', 'Now', () => [group('Waiting to be merged', waiting.length ? 'Finished work that isn’t in the app yet.' : null, waiting.length ? rows(waiting) : empty('Nothing is waiting.')),
+        group('New for learners this week', 'From the What’s new notes they see.', data.plainWords.length ? firstFew(data.plainWords.map((item) => row(item.title, null, item.detail)), 3) : empty('No notes in the last 7 days.'))]],
+      ['people', 'People', () => group('Who did what', `${data.complete ? '' : 'At least '}${count(data.pushed, 'change')} and ${count(data.merged, 'merge')} in ${data.days} days.`, h('div', { class: 'bars' }, data.people.map((item) => bar(item.who, [item.pushed ? count(item.pushed, 'change') : null, item.merged ? count(item.merged, 'merge') : null].filter(Boolean).join(', '), item.pushed, { max: most, tone: colour(item.who) }))), data.people.length ? null : empty('Nothing was pushed in the last 7 days.'))],
+      ['history', 'History', () => history(data)],
+    ]),
+    readAt(now, 'GitHub', data),
+  ];
 }

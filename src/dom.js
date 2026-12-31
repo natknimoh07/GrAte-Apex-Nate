@@ -48,17 +48,12 @@ export const count = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one
 export const shortDay = (at) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: ZONE }).format(at);
 export const onDay = (at, now) => dayName(at, now).toLowerCase() === 'today' ? 'today' : dayName(at, now) === 'Yesterday' ? 'yesterday' : `on ${dayName(at, now)}`;
 
-export const title = (text, note) => h('div', { class: 'head' }, h('h2', {}, text), note ? h('p', { class: 'muted small' }, note) : null);
 export const bar = (name, words, value, { max = 100, tone = '', href } = {}) => {
   const inside = [h('div', { class: 'bar-top' }, h('span', {}, name), h('span', { class: 'muted' }, words)), h('progress', { class: tone, max, value, 'aria-label': `${name}: ${words}` })];
-  return href ? h('a', { href, class: 'bar-link' }, inside) : h('div', {}, inside);
+  return href ? h('a', { href, class: 'bar link' }, inside) : h('div', { class: 'bar' }, inside);
 };
 export const stat = (value, words) => h('div', { class: 'stat' }, h('strong', { class: 'big' }, value), h('span', { class: 'muted small' }, words));
 export const empty = (text) => h('p', { class: 'muted' }, text);
-/** What to do about names that Google Analytics hasn't been told about. */
-export const missingCard = (missing) => (missing?.length ? h('section', { class: 'card' }, title('Google Analytics needs a few names'),
-  h('p', {}, 'In Google Analytics, open Admin, Custom definitions, and create a dimension for each. The numbers start from the day you add them.'),
-  h('ul', {}, missing.map((item) => h('li', {}, h('strong', {}, item.name), ` with ${item.scope} scope`)))) : null);
 export const readAt = (at, where, { stale, late } = {}) => h('p', { class: 'muted small' }, `${stale ? `${where} didn’t answer, so this is from` : `Read from ${where} at`} ${clock(at)}.${late ? ' Its numbers can be several hours behind.' : ''}`);
 
 /** Only links to GitHub are followed. */
