@@ -12,14 +12,36 @@ Live at https://grateapex-nate.vercel.app. Pushing to `main` updates it.
 | `GITHUB_TOKEN` | A read-only GitHub token (fine-grained, public repositories). Without it GitHub allows few requests. |
 | `VIEWERS` | Optional. Other people and the pages each may see: `{"theirAccountId":["team"]}`. Worth is never shared. |
 
+| `NATE_SERVICE_ACCOUNT` | The key file that `setup/google.sh` makes, whole. It sees usage numbers of every project and may read and write only `grate-apex-8`. |
+| `GA_PROPERTY_ID` | Optional. Only if that account can see more than one Google Analytics property. |
+| `CRON_SECRET`, `RESEND_API_KEY`, `ALERT_EMAIL` | For the email at 80% of a free limit. Any long random text, a Resend key that may only send, and where to send it. |
+
 Redeploy after changing a setting.
+
+## Connecting Google
+
+In [Cloud Shell](https://shell.cloud.google.com), signed in as the owner of the Firebase projects:
+
+    curl -fsSL https://raw.githubusercontent.com/natknimoh07/GrAte-Apex-Nate/main/setup/google.sh | bash
+
+Then add the email it shows as a Viewer in Google Analytics (Admin, Property access management).
+
+## Where each number comes from
+
+| Page | Source |
+| --- | --- |
+| Allowance | Google Cloud Monitoring, `firestore.googleapis.com/document/*_ops_count`, since the last reset |
+| Crashes, reports, searches | `crashTotals`, `questionReports` (open), `searchMisses` in `grate-apex-8` |
+| Releases, Team | GitHub |
+| Usage, people, classes | Google Analytics Data API, last 30 days. Groups under 5 are hidden on the server |
+| Worth | Usage, plus the bills typed in (`nate/bills` in `grate-apex-8`) |
 
 ## Stages
 
 - [x] 1. The main app counts feature use, quiz steps, AI requests, missed searches and crashes
 - [x] 2. Sign-in and the Team page
-- [ ] 3. Health and Inbox
-- [ ] 4. Usage, one feature, Today
-- [ ] 5. Worth, after about 4 weeks of counting
+- [x] 3. Health and Inbox
+- [x] 4. Usage, one feature, Today
+- [x] 5. Worth. The score shows itself after 28 days of counting, on 27 January 2027
 
 `npm test` runs the checks, `npm run build` makes `dist/`.

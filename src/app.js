@@ -3,7 +3,12 @@ import { initializeApp } from 'firebase/app';
 import { browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 
 import { h, mark } from './dom.js';
+import { healthView } from './health-view.js';
+import { inboxView } from './inbox-view.js';
 import { teamView } from './team-view.js';
+import { todayView } from './today-view.js';
+import { featureView, usageView } from './usage-view.js';
+import { worthView } from './worth-view.js';
 
 // The main app's public Firebase settings (not secrets: every visitor's browser gets them).
 const auth = initializeAuth(initializeApp({ apiKey: 'AIzaSyCy4HizcdGEYEMC45mbrq4S4U2znUM9k6I', authDomain: 'grate-apex.firebaseapp.com', projectId: 'grate-apex' }), { persistence: browserLocalPersistence, popupRedirectResolver: browserPopupRedirectResolver });
@@ -12,21 +17,35 @@ const app = document.getElementById('app');
 const draw = (...nodes) => app.replaceChildren(...nodes);
 
 const PAGES = {
-  today: { name: 'Today', icon: 'M3 12h4l3-8 4 16 3-8h4', soon: 'What needs you now, how many learners are studying, and what went live. It comes once Health and Usage are built.' },
-  usage: { name: 'Usage', icon: 'M5 20v-7M12 20V4M19 20v-11', soon: 'Which features learners open and where quizzes lose them. The main app started counting on 30 December 2026.' },
+  today: { name: 'Today', icon: 'M3 12h4l3-8 4 16 3-8h4' },
+  usage: { name: 'Usage', icon: 'M5 20v-7M12 20V4M19 20v-11' },
   team: { name: 'Team', icon: 'M6 7.5v9M6 12h9.5M8.500 5a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M8.500 19a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M20.500 12a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0' },
-  health: { name: 'Health', icon: 'M4 18a9 9 0 1 1 16 0M12 14l4-5', soon: 'How much of each Firebase project’s free allowance is left, and crashes after each release. This is the next stage.' },
-  inbox: { name: 'Inbox', icon: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1.500 3h3l1.500-3h5', soon: 'Crashes and reported questions in one list, and who is fixing each. This is the next stage.' },
+  health: { name: 'Health', icon: 'M4 18a9 9 0 1 1 16 0M12 14l4-5' },
+  inbox: { name: 'Inbox', icon: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1.500 3h3l1.500-3h5' },
+  worth: { name: 'Worth', icon: 'M12 3v18M16.500 7.500c-1-1.500-2.500-2-4.500-2-2.500 0-4.500 1-4.500 3s2 2.800 4.500 3.300 4.500 1.300 4.500 3.400-2 3.300-4.500 3.300c-2.200 0-4-.800-4.800-2.400' },
+};
+const VIEWS = {
+  today: (data) => todayView(data, allowed),
+  usage: (data, part) => (part ? featureView(data) : usageView(data, allowed.includes('worth'))),
+  team: teamView,
+  health: healthView,
+  inbox: (data) => inboxView(data, (body) => change('inbox', body)),
+  worth: (data) => worthView(data, (bills) => change('worth', { bills })),
 };
 
 class Problem extends Error { constructor(status, data) { super(data?.error || 'Something went wrong. Try again.'); this.status = status; this.data = data; } }
-async function ask(path) {
+async function ask(path, body) {
   const token = await auth.currentUser?.getIdToken();
   let response;
-  try { response = await fetch(`/api/${path}`, { headers: { authorization: `Bearer ${token}` } }); } catch { throw new Problem(0, { error: 'You seem to be offline. Check your connection.' }); }
+  try { response = await fetch(`/api/${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); } catch { throw new Problem(0, { error: 'You seem to be offline. Check your connection.' }); }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new Problem(response.status, data);
   return data;
+}
+/** Saves something, or throws what went wrong. */
+async function change(path, body) {
+  const { problem } = await ask(path, body);
+  if (problem) throw new Problem(400, { error: problem });
 }
 
 // ── Sign in ─────────────────────────────────────────────────────────────────
@@ -91,35 +110,41 @@ function refusedView(error) {
 let allowed = [];
 let turn = 0;
 
-const pageNow = () => { const page = location.hash.slice(1); return allowed.includes(page) && PAGES[page] ? page : allowed.includes('team') ? 'team' : allowed.find((name) => PAGES[name]); };
+const START = ['today', 'team'];
+/** The page and, for a feature, which one: #usage/lessons. */
+const placeNow = () => {
+  const [page, part] = location.hash.slice(1).split('/');
+  if (allowed.includes(page) && PAGES[page]) return { page, part: page === 'usage' && /^[A-Za-z]{2,30}$/.test(part ?? '') ? part : null };
+  return { page: START.find((name) => allowed.includes(name)) ?? allowed.find((name) => PAGES[name]), part: null };
+};
 
-function shell(page, content) {
+function shell(page, content, name = PAGES[page].name) {
   const out = () => signOut(auth);
   draw(h('div', { class: 'shell' },
     h('nav', { 'aria-label': 'Pages' },
       h('div', { class: 'brand' }, h('img', { class: 'tile', src: '/icons/nate-icon-192.png', alt: '' }), h('span', {}, 'GrAte Apex', h('br'), 'Nate')),
-      Object.entries(PAGES).filter(([id]) => allowed.includes(id)).map(([id, item]) => h('a', { href: `#${id}`, 'aria-current': id === page ? 'page' : null }, mark(item.icon), item.name)),
+      Object.entries(PAGES).filter(([id]) => allowed.includes(id)).map(([id, item]) => h('a', { href: `#${id}`, class: id === 'worth' ? 'laptop' : page === 'worth' && id === 'usage' ? 'parent' : null, 'aria-current': id === page ? 'page' : null }, mark(item.icon), item.name)),
       h('div', { class: 'nav-foot' }, h('button', { class: 'btn quiet', type: 'button', onclick: out }, 'Sign out'))),
     h('main', {},
-      h('div', { class: 'top' }, h('img', { class: 'tile', src: '/icons/nate-icon-192.png', alt: '' }), h('h1', {}, PAGES[page].name), h('button', { class: 'btn quiet signout', type: 'button', onclick: out }, 'Sign out')),
+      h('div', { class: 'top' }, h('img', { class: 'tile', src: '/icons/nate-icon-192.png', alt: '' }), h('h1', {}, name), h('button', { class: 'btn quiet signout', type: 'button', onclick: out }, 'Sign out')),
       content)));
 }
 
 async function open() {
   const mine = ++turn;
-  const page = pageNow();
+  const { page, part } = placeNow();
   if (!page) return;
   document.title = `${PAGES[page].name} · GrAte Apex Nate`;
-  if (page !== 'team') { shell(page, h('div', { class: 'card' }, h('h2', {}, 'Not built yet'), h('p', { class: 'muted' }, PAGES[page].soon))); return; }
-  shell(page, h('p', { class: 'muted' }, 'Reading GitHub…'));
+  window.scrollTo(0, 0);
+  shell(page, h('p', { class: 'muted', role: 'status' }, 'Reading…'));
   try {
-    const data = await ask('team');
-    if (mine === turn) shell(page, teamView(data));
+    const data = await ask(part ? `${page}?feature=${part}` : page);
+    if (mine === turn) shell(page, VIEWS[page](data, part), part ? data.name : undefined);
   } catch (error) {
     if (mine !== turn) return;
     if (error.status === 401) { await signOut(auth); return; }
     if (error.status === 403) { refusedView(error); return; }
-    shell(page, h('div', { class: 'card' }, h('p', { class: 'problem', role: 'alert' }, error.message), h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => void open() }, 'Try again'))));
+    shell(page, h('div', { class: 'card' }, error.data?.setup ? h('h2', {}, 'Not connected yet') : null, h('p', { class: error.data?.setup ? '' : 'problem', role: 'alert' }, error.message), h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => void open() }, 'Try again'))));
   }
 }
 

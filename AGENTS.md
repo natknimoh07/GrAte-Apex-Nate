@@ -4,7 +4,8 @@
 - Every file in `api/` starts with `allow(request, response, page)` from `lib/access.mjs`. Hiding a button is not a lock. Worth is for the owner only.
 - Never show an invented number. With no data, say so and say why.
 - Show totals and trends, never one learner. Leave out groups of fewer than 5.
-- Read the main app's data only. The only things Nate may ever change are an Inbox item's owner and status, and a rollback the owner confirms.
+- Read the main app's data only. Nate writes only its own documents in `grate-apex-8`: an Inbox item's owner and status (`nateInbox`) and the bills typed into Worth (`nate/bills`). `saveOwn` refuses anything else. A rollback is confirmed in Nate and done by the owner in Vercel, so Nate holds no Vercel key.
+- When the main app counts a new feature, add it to `lib/features.mjs`.
 - Draw text with `h()` from `src/dom.js`, never `innerHTML`.
 - `grate-apex-2` is for GrAte Apex Live only. The free Firebase limits are shared with learners: keep answers for a while instead of asking again.
 - No "Premium, coming soon" button.

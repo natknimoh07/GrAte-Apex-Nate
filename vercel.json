@@ -7,12 +7,130 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://apis.google.com; frame-src https://grate-apex.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://apis.google.com; frame-src https://grate-apex.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        }
       ]
     }
-  ]
+  ],
+  "crons": [
+    {
+      "path": "/api/alerts",
+      "schedule": "20 0 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 1 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 2 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 3 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 4 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 5 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 6 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 7 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 8 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 9 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 10 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 11 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 12 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 13 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 14 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 15 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 16 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 17 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 18 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 19 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 20 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 21 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 22 * * *"
+    },
+    {
+      "path": "/api/alerts",
+      "schedule": "20 23 * * *"
+    }
+  ],
+  "functions": {
+    "api/*.mjs": {
+      "maxDuration": 30
+    }
+  }
 }

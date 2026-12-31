@@ -1,9 +1,8 @@
 // The Team page.
-import { clock, dayName, h, safeLink } from './dom.js';
+import { clock, count, dayName, h, safeLink } from './dom.js';
 
 const colour = (who) => (['OrigiNAte', 'Claude', 'Pernell'].includes(who) ? `c-${who}` : 'c-other');
 const link = (url, text) => (safeLink(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text);
-const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const CHECKS = { passed: ['good', 'Checks passed'], failed: ['bad', 'Checks failed'], running: ['soon', 'Checks running'], none: ['', 'No checks'], unknown: ['', 'Checks unknown'] };
 const SHOWN_AT_FIRST = 25;
 const NOTES_AT_FIRST = 5;
