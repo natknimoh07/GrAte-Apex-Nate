@@ -1,5 +1,6 @@
 // GET /api/inbox — crashes and reported questions. POST { id, owner, status } — who has one, and how far it is;
 // or { ids, status } — how far many of them are, all at once.
+// Marking a question fixed also closes its reports in GrAte Apex; taking that back opens them again.
 import { allow } from '../lib/access.mjs';
 import { answer } from '../lib/answer.mjs';
 import { team } from '../lib/github.mjs';

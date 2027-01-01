@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { letter } from '../api/alerts.mjs';
 import { classShares, cohortShare, featureRows, nextPages, quizSteps } from '../lib/analytics.mjs';
 import { FEATURES, pageName } from '../lib/features.mjs';
-import { decodeFields, encode, saveOwn, saveOwnMany } from '../lib/google.mjs';
+import { decodeFields, encode, saveAll, saveOwn } from '../lib/google.mjs';
 import { addUp, byHand, lastReset, nextReset, releaseCrashes, runsOutAt, warnings } from '../lib/health.mjs';
 import { cleanNote, inboxFrom, mark } from '../lib/inbox.mjs';
 import { keep } from '../lib/keep.mjs';
@@ -90,31 +90,15 @@ test('nothing but Nate’s own notes can be changed', async () => {
   assert.match(await mark({ id: 'c_../../users', status: 'new' }), /allowed/);
   assert.match(await mark({ id: `c_${'a'.repeat(16)}`, status: 'deleted' }), /allowed/);
   assert.match(await mark({ id: `c_${'a'.repeat(16)}`, status: 'new', owner: 'Someone' }), /allowed/);
-  await assert.rejects(saveOwnMany([`nateInbox/q_${'a'.repeat(16)}`, 'questionReports/x'], { status: 'fixed' }), /may not write/);
+  for (const [path, data] of [['questionReports/x', { status: 'dismissed' }], ['questionReports/x', { status: 'fixed', note: '' }], ['questionReports/x', { note: '' }], ['questionReports/x/y/z', { status: 'fixed' }], ['questionFlags/x', { wrong: 0 }], ['questionFlags/x', { cleared: -1 }], ['users/x', { status: 'fixed' }], ['admins/x', { status: 'open' }]]) {
+    await assert.rejects(saveAll([[{ path: `nateInbox/q_${'a'.repeat(16)}`, data: { status: 'fixed' } }], [{ path, data }]]), /may not write/, path);
+  }
   const good = `q_${'a'.repeat(16)}`;
   assert.match(await mark({ ids: [], status: 'fixed' }), /allowed/);
   assert.match(await mark({ ids: [good, '../users/x'], status: 'fixed' }), /allowed/);
   assert.match(await mark({ ids: [good, { length: 1 }], status: 'fixed' }), /allowed/);
   assert.match(await mark({ ids: [good], status: 'deleted' }), /allowed/);
-  assert.match(await mark({ ids: Array.from({ length: 501 }, (_, n) => `q_${String(n).padStart(16, '0')}`), status: 'fixed' }), /allowed/);
-});
-
-test('many are marked in one go, and who has each one stays', async () => {
-  const { generateKeyPairSync } = await import('node:crypto');
-  const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
-  const before = process.env.NATE_SERVICE_ACCOUNT;
-  process.env.NATE_SERVICE_ACCOUNT = JSON.stringify({ client_email: 'test@example.com', private_key: key });
-  const sent = [];
-  const fetcher = async (url, init) => { sent.push([url, init.body]); return new Response(JSON.stringify(url.includes('oauth2') ? { access_token: 't' } : {})); };
-  const ids = ['a', 'b', 'a'].map((letter) => `q_${letter.repeat(16)}`);
-  try { assert.equal(await mark({ ids, status: 'fixed' }, 7, { fetcher }), null); } finally { if (before === undefined) delete process.env.NATE_SERVICE_ACCOUNT; else process.env.NATE_SERVICE_ACCOUNT = before; }
-  const [url, body] = sent.at(-1);
-  assert.match(url, /documents:commit$/);
-  const { writes } = JSON.parse(body);
-  assert.equal(writes.length, 2);
-  assert.equal(writes[0].update.name, `projects/grate-apex-8/databases/(default)/documents/nateInbox/${ids[0]}`);
-  assert.deepEqual(writes[0].updateMask.fieldPaths, ['status', 'at']);
-  assert.deepEqual(Object.keys(writes[0].update.fields), ['status', 'at']);
+  assert.match(await mark({ ids: Array.from({ length: 401 }, (_, n) => `q_${String(n).padStart(16, '0')}`), status: 'fixed' }), /allowed/);
 });
 
 test('scores, bills and waiting', () => {

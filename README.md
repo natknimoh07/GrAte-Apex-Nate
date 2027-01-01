@@ -12,7 +12,7 @@ Live at https://grateapex-nate.vercel.app. Pushing to `main` updates it.
 | `GITHUB_TOKEN` | A read-only GitHub token (fine-grained, public repositories). Without it GitHub allows few requests. |
 | `VIEWERS` | Optional. Other people and the pages each may see: `{"theirAccountId":["team"]}`. Worth is never shared. |
 
-| `NATE_SERVICE_ACCOUNT` | The key file that `setup/google.sh` makes, whole. It sees usage numbers of every project and may read and write only `grate-apex-8`. |
+| `NATE_SERVICE_ACCOUNT` | The key file that `setup/google.sh` makes, whole. It sees usage numbers of every project and may read and write only `grate-apex-8`, where the code lets it change Nate's own notes and close question reports, nothing else. |
 | `GA_PROPERTY_ID` | Optional. Only if that account can see more than one Google Analytics property. |
 | `CRON_SECRET`, `RESEND_API_KEY`, `ALERT_EMAIL` | For the email at 80% of a free limit. Any long random text, a Resend key that may only send, and where to send it. |
 
