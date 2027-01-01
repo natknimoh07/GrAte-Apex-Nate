@@ -93,7 +93,7 @@ test('nothing but Nate’s own notes can be changed', async () => {
 });
 
 test('scores, bills and waiting', () => {
-  assert.equal(daysCounted(Date.UTC(2026, 11, 31, 1)), 1);
+  assert.equal(daysCounted(Date.UTC(2027, 0, 2, 1)), 1);
   const [best, next] = scores([{ id: 'a', name: 'A', learners: 50, share: 50, opensEach: 4, daysEach: 4 }, { id: 'b', name: 'B', learners: 25, share: 25, opensEach: 2, daysEach: 2 }, { id: 'c', name: 'C', few: true }, { id: 'feed', place: true, learners: 99 }]);
   assert.deepEqual([best.score, next.score], [100, 50]);
   assert.deepEqual(cleanBills([{ name: ' Domain ', amount: '12.345' }]), [{ name: 'Domain', amount: 12.35 }]);

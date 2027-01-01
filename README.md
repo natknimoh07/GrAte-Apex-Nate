@@ -42,6 +42,6 @@ Then add the email it shows as a Viewer in Google Analytics (Admin, Property acc
 - [x] 2. Sign-in and the Team page
 - [x] 3. Health and Inbox
 - [x] 4. Usage, one feature, Today
-- [x] 5. Worth. The score shows itself after 28 days of counting, on 27 January 2027
+- [x] 5. Worth. The score shows itself after 28 days of counting, on 29 January 2027
 
 `npm test` runs the checks, `npm run build` makes `dist/`.
