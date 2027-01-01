@@ -6,8 +6,9 @@
 - Show totals and trends, never one learner. Leave out groups of fewer than 5.
 - Read the main app's data only. Nate writes only its own documents in `grate-apex-8`: an Inbox item's owner and status (`nateInbox`) and the bills typed into Worth (`nate/bills`). `saveOwn` refuses anything else. A rollback is confirmed in Nate and done by the owner in Vercel, so Nate holds no Vercel key.
 - When the main app counts a new feature, add it to `lib/features.mjs`.
-- Look: GrAte Apex’s OrigiNate design (`docs/design-system.md` in the main repo), light or dark with the device. One answer at the top of a page, one part at a time (`parts` in `src/parts.js`), detail folded (`fold`). Don’t put everything on screen at once.
-- Draw text with `h()` from `src/dom.js`, never `innerHTML`.
+- Look: Nate is drawn by GrAte Apex's own code. `ga/` holds its files, copied unchanged by `node scripts/copy-grate-apex.mjs <main repo>`: never edit them here, change the main app and copy again. `stand-ins/` replaces only what belongs to a learner's account. Nate's own pages are in `src/` and use those pieces (`src/pieces.jsx` puts them together).
+- Every theme must work: take colours from `useTheme()`, never a fixed colour. One answer at the top of a page (`Hero`), one part at a time (`Parts`), detail folded (`Fold`). Don't put everything on screen at once.
+- Words go in as React text, never `dangerouslySetInnerHTML`. The page's security rules (`vercel.json`) refuse styles and scripts added to the page while it runs.
 - `grate-apex-2` is for GrAte Apex Live only. The free Firebase limits are shared with learners: keep answers for a while instead of asking again.
 - No "Premium, coming soon" button.
 - The owner is a beginner: explain changes in plain words. Run `npm test` before pushing. Pushing to `main` should deploy. Check it did: on 2026-12-31 Vercel wasn't told about a push, and the build had to be started in Vercel.

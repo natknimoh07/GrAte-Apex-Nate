@@ -1,0 +1,190 @@
+// Tab bar visibility: auto-hide on scroll (Settings → Navigation).
+//
+// - Phones / narrow web → the floating bottom bar slides away while the
+//                          learner scrolls DOWN through content and comes
+//                          back as soon as they scroll UP, reach the end of
+//                          the page, or open another screen.
+// - Desktop web         → the left rail has its own auto-hide (pointer at
+//                          the left edge; components/desktop-sidebar.tsx).
+//
+// Screens spread `useTabBarScroll()` on their main ScrollView; the Screen
+// primitive already does. "Always visible" ignores scrolling entirely.
+
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+
+import { type FabScroll, nextFabCompact } from '@/data/fab-rules';
+
+// Below this offset the bar is always shown (top of the page).
+const TOP_ZONE = 48;
+// Ignore tiny jitters; only a deliberate scroll changes the state.
+const THRESHOLD = 8;
+
+let hidden = false;
+let pageAtBottom = false;
+// A screen that takes over the whole window (the atlas in full screen) locks the bar away, whatever the
+// Auto-hide setting says. Unlike `hidden` it is not changed by scrolling.
+let locked = false;
+// The floating AI button is an icon while the learner scrolls down (data/fab-rules.ts).
+let fabCompact = false;
+const listeners = new Set<() => void>();
+
+function setHidden(next: boolean) {
+  if (hidden === next) return;
+  hidden = next;
+  listeners.forEach((listener) => listener());
+}
+
+function setFabCompact(next: boolean) {
+  if (fabCompact === next) return;
+  fabCompact = next;
+  listeners.forEach((listener) => listener());
+}
+
+/** True while the floating AI button should be just its icon. */
+export function useFabCompact() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => fabCompact,
+    () => false
+  );
+}
+
+export function showTabBar() {
+  setHidden(false);
+}
+
+export function setTabBarLocked(next: boolean) {
+  if (locked === next) return;
+  locked = next;
+  listeners.forEach((listener) => listener());
+}
+
+/** True while a full-screen view has asked for the bottom bar to be gone. */
+export function useTabBarLocked() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => locked,
+    () => false
+  );
+}
+
+function setPageAtBottom(next: boolean) {
+  if (pageAtBottom === next) return;
+  pageAtBottom = next;
+  listeners.forEach((listener) => listener());
+}
+
+export function usePageAtBottom() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => pageAtBottom,
+    () => false
+  );
+}
+
+/** True while the bar is scrolled away (the caller decides if auto-hide applies). */
+export function useTabBarHidden() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => hidden,
+    () => false
+  );
+}
+
+// Kept so the shells' structure does not churn; the store above is global.
+export function TabBarVisibilityProvider({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
+// Spread onto a screen's main ScrollView:
+//   const tabBarScroll = useTabBarScroll();
+//   <ScrollView {...tabBarScroll} …>
+// Each screen remembers its own last position, so switching between
+// screens (which keep their scroll position) never misreads a direction.
+export function useTabBarScroll() {
+  const lastY = useRef(0);
+  const contentHeight = useRef(0);
+  const viewportHeight = useRef(0);
+  const isFocused = useRef(false);
+  const fab = useRef<FabScroll>({ y: 0, compact: false });
+
+  // Only the active screen updates the shared state. Inactive tabs can stay
+  // mounted and must not overwrite the active page's scroll position.
+  useFocusEffect(
+    useCallback(() => {
+      isFocused.current = true;
+      const hasMeasurements = contentHeight.current > 0 && viewportHeight.current > 0;
+      setPageAtBottom(
+        hasMeasurements &&
+          (contentHeight.current <= viewportHeight.current + 1 ||
+            lastY.current + viewportHeight.current >= contentHeight.current - 32)
+      );
+      showTabBar();
+      fab.current = { ...fab.current, compact: false };
+      setFabCompact(false);
+      return () => {
+        isFocused.current = false;
+        setPageAtBottom(false);
+      };
+    }, [])
+  );
+
+  return useMemo(
+    () => ({
+      onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        if (!isFocused.current) return;
+        const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+        const y = contentOffset.y;
+        const atEnd = y + layoutMeasurement.height >= contentSize.height - 32;
+        setPageAtBottom(atEnd);
+        fab.current = nextFabCompact(fab.current, y, contentSize.height - layoutMeasurement.height);
+        setFabCompact(fab.current.compact);
+        const dy = y - lastY.current;
+        if (y < TOP_ZONE || atEnd) {
+          setHidden(false);
+          lastY.current = y;
+        } else if (dy > THRESHOLD) {
+          setHidden(true);
+          lastY.current = y;
+        } else if (dy < -THRESHOLD) {
+          setHidden(false);
+          lastY.current = y;
+        }
+      },
+      onLayout: (event: LayoutChangeEvent) => {
+        viewportHeight.current = event.nativeEvent.layout.height;
+        if (isFocused.current && contentHeight.current > 0) {
+          setPageAtBottom(
+            contentHeight.current <= viewportHeight.current + 1 ||
+              lastY.current + viewportHeight.current >= contentHeight.current - 32
+          );
+        }
+      },
+      onContentSizeChange: (_width: number, height: number) => {
+        contentHeight.current = height;
+        if (isFocused.current && viewportHeight.current > 0) {
+          setPageAtBottom(
+            height <= viewportHeight.current + 1 ||
+              lastY.current + viewportHeight.current >= height - 32
+          );
+        }
+      },
+      scrollEventThrottle: 32,
+    }),
+    []
+  );
+}

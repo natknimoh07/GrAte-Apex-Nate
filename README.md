@@ -26,6 +26,10 @@ In [Cloud Shell](https://shell.cloud.google.com), signed in as the owner of the 
 
 Then add the email it shows as a Viewer in Google Analytics (Admin, Property access management).
 
+## How it is drawn
+
+`ga/` is GrAte Apex's own interface code, so both apps look the same, themes included. To bring in newer versions: `node scripts/copy-grate-apex.mjs ../the-grate-apex-hub-1`, then look at every page in light and dark. `src/` is Nate's pages. The theme is chosen in Settings, or with the sun and moon button, and kept on the device.
+
 ## Where each number comes from
 
 | Page | Source |

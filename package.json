@@ -3,11 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test \"tests/*.test.mjs\""
   },
-  "dependencies": { "firebase": "^13.5.0", "jose": "^5.9.6" },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "dependencies": {
+    "firebase": "^13.5.0",
+    "jose": "^5.9.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "0.21.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
 }
