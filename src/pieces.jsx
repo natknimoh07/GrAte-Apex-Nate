@@ -180,6 +180,17 @@ export function Fold({ children, start = false, ...words }) {
   );
 }
 
+/** A row that is ticked or not. */
+export function CheckRow({ on, onPress, disabled, ...words }) {
+  const styles = useThemedStyles(createStyles);
+  const colors = useTheme();
+  return (
+    <Interactive onPress={onPress} disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={[words.title, words.note].filter(Boolean).join('. ')} style={({ hovered }) => [styles.row, hovered && { backgroundColor: colors.surfaceMuted }, on && { backgroundColor: colors.primarySubtle }]}>
+      <RowWords {...words} icon={<View style={[styles.tick, on && { backgroundColor: colors.primary, borderColor: colors.primary }]}>{on ? <Icon name="check" size={15} color={colors.onPrimary} strokeWidth={2.6} /> : null}</View>} />
+    </Interactive>
+  );
+}
+
 /** The first few, and a button for the rest. `draw` wraps the ones shown. */
 export function FirstFew({ items, few, what = 'all', draw = (shown) => <Rows>{shown}</Rows> }) {
   const [all, setAll] = useState(false);
@@ -255,6 +266,7 @@ const createStyles = (colors) => StyleSheet.create({
   rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primarySubtle, alignItems: 'center', justifyContent: 'center' },
   box: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' },
   boxLine: { borderTopWidth: 1, borderTopColor: colors.divider },
+  tick: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.textTertiary, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10, paddingHorizontal: 16 },
   rowTitle: { ...Type.headline, fontSize: 15, lineHeight: 20, color: colors.text },
   rowNote: { fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginTop: 1 },
