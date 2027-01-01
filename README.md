@@ -30,7 +30,7 @@ Then add the email it shows as a Viewer in Google Analytics (Admin, Property acc
 
 | Page | Source |
 | --- | --- |
-| Allowance | Google Cloud Monitoring, `firestore.googleapis.com/document/*_ops_count`, since the last reset |
+| Allowance | On the free plan, links to each project's Usage page in Firebase (Google refuses the API without billing). With billing: Google Cloud Monitoring, `firestore.googleapis.com/document/*_ops_count`, since the last reset |
 | Crashes, reports, searches | `crashTotals`, `questionReports` (open), `searchMisses` in `grate-apex-8` |
 | Releases, Team | GitHub |
 | Usage, people, classes | Google Analytics Data API, last 30 days. Groups under 5 are hidden on the server |

@@ -12,6 +12,7 @@ export const closest = (data) => data.projects.filter((project) => !project.erro
 function limitsPart(limits) {
   if (!limits.data) return group('Not connected yet', null, empty(limits.error));
   const data = limits.data;
+  if (data.byHand) return group('Firebase limits today', `Google lets other apps read these only when a project has billing on, and yours are on the free plan. Tap one to see its usage in Firebase. They all start again at ${clock(data.reset)}.`, rows(data.projects.map((project) => h('a', { class: 'row', href: project.url, target: '_blank', rel: 'noopener noreferrer' }, h('div', { class: 'grow' }, h('div', { class: 'name' }, project.name), h('div', { class: 'muted small' }, project.job)), h('span', { class: 'value' }, 'Open')))), h('p', { class: 'muted small' }, 'Free each day for each project: 50,000 reads and 20,000 writes.'));
   const line = (project) => {
     const top = worst(project);
     if (!top) return fold(project.name, '–', project.job, h('p', {}, project.error));
@@ -40,9 +41,9 @@ function releasesPart(live) {
 
 export function healthView(data) {
   const { up, limits } = data;
-  const high = limits.data?.projects.filter((project) => (worst(project)?.percent ?? 0) >= 80) ?? [];
+  const high = limits.data?.byHand ? [] : limits.data?.projects.filter((project) => (worst(project)?.percent ?? 0) >= 80) ?? [];
   const words = !up.up ? ['The app isn’t answering', `Tried at ${clock(up.at)}. Open it yourself to check.`, 'bad']
     : high.length ? [`The app is up. ${high.length === 1 ? `${high[0].name} is close to its limit` : `${high.length} projects are close to their limits`}`, `It answered in ${(up.ms / 1000).toFixed(1)} seconds at ${clock(up.at)}.`, 'warn']
-      : [limits.data ? 'The app is up, with room to spare' : 'The app is up', `It answered in ${(up.ms / 1000).toFixed(1)} seconds at ${clock(up.at)}.`, 'good'];
+      : [limits.data && !limits.data.byHand ? 'The app is up, with room to spare' : 'The app is up', `It answered in ${(up.ms / 1000).toFixed(1)} seconds at ${clock(up.at)}.`, 'good'];
   return [status(...words), parts('health', [['limits', 'Limits', () => limitsPart(limits)], ['releases', 'Updates', () => releasesPart(data.releases)]])];
 }

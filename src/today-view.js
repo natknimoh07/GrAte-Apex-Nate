@@ -35,7 +35,7 @@ export function todayView(data, allowed) {
   const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'Africa/Accra' }).format(data.now - 7 * 86_400_000);
   const released = live.data?.list ?? [];
   const today = released.filter((item) => dayName(item.at, data.now) === 'Today');
-  const near = limits.data ? closest(limits.data) : null;
+  const near = limits.data && !limits.data.byHand ? closest(limits.data) : null;
   const known = people?.features;
   return [
     status(...headline(data)),
@@ -46,7 +46,7 @@ export function todayView(data, allowed) {
       people.hours.length ? fold('Hour by hour', null, 'Google can be several hours behind.', hourBars(people.hours)) : null] : empty(use.error)),
     group('At a glance', null, rows(
       apart ? null : fold('Most used today', known?.[0]?.name ?? '–', null, !people ? empty(use.error) : known === null ? empty('This needs “feature” in Google Analytics first.') : known.length ? known.map((item) => bar(item.name, count(item.learners, 'learner'), item.learners, { max: Math.max(people.people ?? 0, known[0].learners), href: allowed.includes('usage') ? `#usage/${item.id}` : null })) : empty('No feature has 5 learners yet today.')),
-      apart ? null : near ? row('Closest to its limit', `${near.name}, ${near.percent}%`, null, link('health'), 'limits') : row('Firebase limits', '–', limits.error),
+      apart ? null : near ? row('Closest to its limit', `${near.name}, ${near.percent}%`, null, link('health'), 'limits') : limits.data ? row('Firebase limits', 'See each', null, link('health'), 'limits') : row('Firebase limits', '–', limits.error),
       live.error ? row('Went live today', '–', live.error) : today.length ? fold('Went live today', String(today.length), null, rows(today.map((item) => row(item.title, clock(item.at), item.who)))) : row('Last went live', released[0] ? shortDay(released[0].at) : '–', released[0]?.title, link('team'), 'history'),
       team.data?.events.length ? fold('Latest from the team', team.data.events[0].who, null, rows(team.data.events.map((event) => row(event.title, null, `${event.who}, ${dayName(event.at, data.now).toLowerCase()} at ${clock(event.at)}`)))) : null)),
   ];

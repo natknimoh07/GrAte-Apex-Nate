@@ -4,7 +4,7 @@ import { letter } from '../api/alerts.mjs';
 import { classShares, cohortShare, featureRows, nextPages, quizSteps } from '../lib/analytics.mjs';
 import { FEATURES, pageName } from '../lib/features.mjs';
 import { decodeFields, encode, saveOwn } from '../lib/google.mjs';
-import { addUp, lastReset, nextReset, releaseCrashes, runsOutAt } from '../lib/health.mjs';
+import { addUp, byHand, lastReset, nextReset, releaseCrashes, runsOutAt, warnings } from '../lib/health.mjs';
 import { cleanNote, inboxFrom, mark } from '../lib/inbox.mjs';
 import { keep } from '../lib/keep.mjs';
 import { topMisses } from '../lib/searches.mjs';
@@ -32,6 +32,14 @@ test('running out is only guessed from enough of today', () => {
   const end = from + 5 * HOUR;
   const point = (hours, value) => ({ interval: { endTime: new Date(from + hours * HOUR).toISOString() }, value: { int64Value: String(value) } });
   assert.deepEqual(addUp([{ points: [point(5, 3), point(4, 2)] }, { points: [point(1, 10)] }], end), { used: 15, recent: 5 });
+});
+
+test('on the free plan the limits are links, and nothing is claimed about them', () => {
+  const data = byHand(Date.UTC(2027, 0, 1, 3), { 'grate-apex-2': 'grate-apex-2-real' });
+  assert.equal(data.projects.length, 9);
+  assert.match(data.projects[2].url, /project\/grate-apex-2-real\/firestore\/usage$/);
+  assert.ok(data.projects.every((project) => !project.reads));
+  assert.deepEqual(warnings(data), []);
 });
 
 test('a group smaller than 5 never shows its number', () => {
